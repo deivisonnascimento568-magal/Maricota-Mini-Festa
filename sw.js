@@ -2,7 +2,7 @@
    Páginas: rede primeiro (atualiza sozinho), cópia guardada se estiver sem internet.
    Arquivos do app, fontes e bibliotecas: cópia guardada primeiro.
    Ao mudar ícones, firebase.js ou pwa.js, trocar VERSAO_SW. */
-const VERSAO_SW = 'maricota-3';
+const VERSAO_SW = 'maricota-4';
 const BASE = ['/', '/index.html', '/firebase.js', '/firebase-config.js', '/pwa.js', '/logo.jpg', '/manifest.webmanifest',
   '/icones/icon-192.png', '/icones/icon-512.png', '/icones/icon-maskable-512.png', '/icones/apple-touch-icon.png', '/icones/favicon-32.png'];
 

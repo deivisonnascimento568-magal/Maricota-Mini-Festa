@@ -103,8 +103,37 @@
     });
   });
 
+  /* ---------- minha conta (tela Configurações) ---------- */
+  var errConta = function(e){
+    var c = e && e.code || '';
+    return new Error(/wrong-password|invalid-credential|invalid-login/.test(c) ? 'A senha atual está incorreta.'
+      : /weak-password/.test(c) ? 'A nova senha precisa ter pelo menos 6 caracteres.'
+      : /email-already-in-use/.test(c) ? 'Já existe uma conta com este e-mail.'
+      : /invalid-email|missing-email/.test(c) ? 'E-mail inválido.'
+      : /too-many-requests/.test(c) ? 'Muitas tentativas. Espere alguns minutos e tente de novo.'
+      : /requires-recent-login/.test(c) ? 'Por segurança, saia e entre de novo antes de fazer esta alteração.'
+      : /network/.test(c) ? 'Sem internet. Confira a conexão.'
+      : 'Não foi possível concluir (' + (c || (e && e.message) || 'erro') + ').');
+  };
+  var reauth = function(senha){
+    var u = auth.currentUser; if (!u) return Promise.reject(new Error('Você não está conectado.'));
+    return u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email, senha || ''));
+  };
+  window.MARICOTA_CONTA = {
+    info: function(){ var u = auth.currentUser || {}, m = u.metadata || {};
+      return { email: u.email || '', nome: u.displayName || '', verificado: !!u.emailVerified, criado: m.creationTime || '', ultimo: m.lastSignInTime || '' }; },
+    nome: function(n){ var u = auth.currentUser; if (!u) return Promise.reject(new Error('Você não está conectado.'));
+      return u.updateProfile({ displayName: String(n || '').trim() }).then(function(){ var b = document.querySelector('.sairb'); if (b) b.title = 'Sair (' + (u.displayName || u.email) + ')'; }).catch(function(e){ throw errConta(e); }); },
+    /* envia um link ao novo e-mail; o e-mail só muda quando o link for aberto (depois é preciso entrar de novo) */
+    email: function(novo, senha){ return reauth(senha).then(function(){ return auth.currentUser.verifyBeforeUpdateEmail(String(novo || '').trim()); }).catch(function(e){ throw errConta(e); }); },
+    senha: function(atual, nova){ return reauth(atual).then(function(){ return auth.currentUser.updatePassword(nova); }).catch(function(e){ throw errConta(e); }); },
+    redefinir: function(){ var u = auth.currentUser; return u ? auth.sendPasswordResetEmail(u.email).catch(function(e){ throw errConta(e); }) : Promise.resolve(); },
+    verificar: function(){ var u = auth.currentUser; return u ? u.sendEmailVerification().catch(function(e){ throw errConta(e); }) : Promise.resolve(); },
+    sair: function(){ return auth.signOut().then(function(){ location.reload(); }); }
+  };
+
   /* ---------- banco ---------- */
-  var limpa = function(o){ return JSON.parse(JSON.stringify(o)); };
+  var limpa =function(o){ return JSON.parse(JSON.stringify(o)); };
   var db = {
     collection: function(col){
       var ref = fs.collection(col);
