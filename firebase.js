@@ -40,20 +40,41 @@
     d.innerHTML = '<form novalidate><img src="/logo.jpg" alt="Maricota Mini Festa"><h1>Entrar no sistema</h1>'
       + '<label>E-mail<input type="email" name="em" autocomplete="username" required></label>'
       + '<label>Senha<input type="password" name="pw" autocomplete="current-password" required></label>'
+      + '<label class="cf" hidden>Confirmar senha<input type="password" name="pw2" autocomplete="new-password"></label>'
       + '<div class="lm" hidden></div><button class="ent" type="submit">Entrar</button>'
-      + '<button class="esq" type="button">Esqueci minha senha</button></form>';
-    var f = d.querySelector('form'), msg = d.querySelector('.lm');
+      + '<button class="esq" type="button">Esqueci minha senha</button>'
+      + '<p class="troca" style="margin:4px 0 0;text-align:center;font-size:15px"><span>Ainda não tem conta?</span> <button class="crt" type="button" style="background:none;color:var(--rose,#d9488a);min-height:36px;padding:0 4px;text-decoration:underline">Criar conta</button></p></form>';
+    var f = d.querySelector('form'), msg = d.querySelector('.lm'), novo = false;
     var aviso = function(t, ok){ msg.textContent = t; msg.className = 'lm' + (ok ? ' ok' : ''); msg.hidden = !t; };
+    var modo = function(n){
+      novo = n; aviso('');
+      d.querySelector('h1').textContent = n ? 'Criar conta' : 'Entrar no sistema';
+      d.querySelector('.ent').textContent = n ? 'Criar conta' : 'Entrar';
+      d.querySelector('.cf').hidden = !n; d.querySelector('.esq').hidden = n;
+      f.pw.autocomplete = n ? 'new-password' : 'current-password';
+      d.querySelector('.troca span').textContent = n ? 'Já tem conta?' : 'Ainda não tem conta?';
+      d.querySelector('.crt').textContent = n ? 'Entrar' : 'Criar conta';
+      f.em.focus();
+    };
+    d.querySelector('.crt').addEventListener('click', function(){ modo(!novo); });
+    var erroAuth = function(c){
+      return /email-already-in-use/.test(c) ? 'Já existe uma conta com este e-mail. Toque em "Entrar".'
+        : /weak-password/.test(c) ? 'A senha precisa ter pelo menos 6 caracteres.'
+        : /invalid-email/.test(c) ? 'E-mail inválido.'
+        : /invalid-credential|wrong-password|user-not-found/.test(c) ? 'E-mail ou senha incorretos.'
+        : /too-many-requests/.test(c) ? 'Muitas tentativas. Espere alguns minutos e tente de novo.'
+        : /network/.test(c) ? 'Sem internet. Confira a conexão.'
+        : /configuration-not-found|operation-not-allowed|admin-restricted/.test(c) ? 'O login por e-mail ainda não foi ativado no Firebase.'
+        : 'Não foi possível concluir (' + c + ').';
+    };
     f.addEventListener('submit', function(e){
       e.preventDefault(); var em = f.em.value.trim(), pw = f.pw.value;
       if (!em || !pw) { aviso('Informe o e-mail e a senha.'); return; }
-      var b = f.querySelector('.ent'); b.disabled = true; b.textContent = 'Entrando…'; aviso('');
-      auth.signInWithEmailAndPassword(em, pw).catch(function(err){
-        var c = err && err.code || '';
-        aviso(/invalid-credential|wrong-password|user-not-found|invalid-email/.test(c) ? 'E-mail ou senha incorretos.'
-          : /too-many-requests/.test(c) ? 'Muitas tentativas. Espere alguns minutos e tente de novo.'
-          : /network/.test(c) ? 'Sem internet. Confira a conexão.' : 'Não foi possível entrar (' + c + ').');
-        b.disabled = false; b.textContent = 'Entrar';
+      if (novo && pw.length < 6) { aviso('A senha precisa ter pelo menos 6 caracteres.'); return; }
+      if (novo && pw !== f.pw2.value) { aviso('As duas senhas não são iguais.'); f.pw2.focus(); return; }
+      var b = f.querySelector('.ent'), rot = b.textContent; b.disabled = true; b.textContent = novo ? 'Criando…' : 'Entrando…'; aviso('');
+      (novo ? auth.createUserWithEmailAndPassword(em, pw) : auth.signInWithEmailAndPassword(em, pw)).catch(function(err){
+        aviso(erroAuth(err && err.code || '')); b.disabled = false; b.textContent = rot;
       });
     });
     d.querySelector('.esq').addEventListener('click', function(){
@@ -98,7 +119,14 @@
           return {
             /* não espera o servidor: offline a gravação fica na fila e sobe quando voltar a internet */
             set: function(o){ var p = r.set(limpa(o)); p.catch(function(e){ console.error(e); }); return navigator.onLine ? p : Promise.resolve(); },
-            delete: function(){ var p = r.delete(); p.catch(function(e){ console.error(e); }); return navigator.onLine ? p : Promise.resolve(); }
+            /* antes de excluir, guarda uma cópia na lixeira (nada se perde de vez pelo site) */
+            delete: function(){
+              var p = r.get().then(function(s){
+                var cp = s.exists ? fs.collection('lixeira').doc(col + '__' + id + '__' + Date.now()).set({ col: col, id: id, dados: s.data(), em: new Date().toISOString(), por: (auth.currentUser || {}).email || '' }) : Promise.resolve();
+                return cp.then(function(){ return r.delete(); });
+              });
+              p.catch(function(e){ console.error(e); }); return navigator.onLine ? p : Promise.resolve();
+            }
           };
         }
       };

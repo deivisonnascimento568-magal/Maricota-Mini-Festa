@@ -21,7 +21,13 @@ Regras do Firestore (`firestore.rules`): só quem entrou lê e grava. Publicar m
 `npx firebase-tools deploy --only firestore:rules`.
 
 ## Usuários
-Criados no console: Authentication › Usuários › Adicionar usuário. O cadastro pelo site fica fechado.
+A tela de entrada tem "Criar conta" (e-mail, senha e confirmação): qualquer pessoa com o link pode criar conta e passa a ver e editar os dados. Também dá para criar no console (Authentication › Usuários).
+
+## Proteção dos dados
+- Banco com proteção contra exclusão (deleteProtection ligado).
+- Lixeira: antes de excluir qualquer registro, o site grava uma cópia em `lixeira/<coleção>__<id>__<hora>` ({col, id, dados, em, por}). As regras não deixam alterar nem apagar a lixeira pelo site. Para recuperar: copiar `dados` de volta para a coleção `col` com o mesmo `id` (console do Firestore).
+- Recuperação por data (PITR) e backups agendados exigem cobrança ativa (plano Blaze): não ligados.
+- Backup manual: Ajustes › Baixar backup.
 
 ## Publicar de novo
 Editar, `git commit` e `git push origin main`. Ao mudar firebase.js, pwa.js ou ícones, trocar `VERSAO_SW` em sw.js.
