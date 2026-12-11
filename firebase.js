@@ -22,7 +22,7 @@
 
   /* ---------- tela de entrada ---------- */
   var css = document.createElement('style');
-  css.textContent = '#login{position:fixed;inset:0;z-index:100;background:var(--bg,#fcf1f5);display:grid;place-items:center;padding:18px;overflow:auto}'
+  css.textContent = '#login [hidden]{display:none!important}#login{position:fixed;inset:0;z-index:100;background:var(--bg,#fcf1f5);display:grid;place-items:center;padding:18px;overflow:auto}'
     + '#login form{background:var(--paper,#fffafc);border:1px solid var(--line,#f6dae4);border-radius:22px;padding:26px 22px;width:min(380px,100%);display:flex;flex-direction:column;gap:12px;box-shadow:0 14px 40px #d9488a1f}'
     + '#login img{width:150px;height:150px;border-radius:50%;align-self:center}'
     + '#login h1{font-family:Fredoka,sans-serif;font-weight:500;font-size:24px;text-align:center;margin:4px 0;color:var(--rose,#d9488a)}'
