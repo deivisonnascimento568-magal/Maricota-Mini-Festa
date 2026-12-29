@@ -1,15 +1,25 @@
 rules_version = '2';
-// Maricota Mini Festa: só quem entrou no sistema lê e grava, e só nas coleções do app.
+// Maricota Mini Festa: só as contas autorizadas (lista abaixo) leem e gravam, e só nas coleções do app.
+// Criar uma conta não dá acesso a nada. Para autorizar outra pessoa: incluir o UID dela na lista e publicar as regras.
 // A lixeira guarda cópia de tudo que é excluído: pelo site dá para ler e acrescentar, nunca alterar ou apagar.
 service cloud.firestore {
   match /databases/{database}/documents {
-    function logado() { return request.auth != null; }
+    function autorizado() {
+      return request.auth != null && request.auth.uid in [
+        'os7YM1mn9FREvI4UsHPhuH4owJA3' // dono da loja
+      ];
+    }
 
     match /{col}/{id} {
-      allow read, write: if logado() && col in ['kits', 'temas', 'clientes', 'locacoes', 'config', 'fotos'];
+      allow read, write: if autorizado() && col in ['kits', 'temas', 'clientes', 'locacoes', 'config', 'fotos'];
+    }
+    // Catálogo público (/catalogo): cópia só de kits, preços e temas. Qualquer pessoa lê; só conta autorizada grava.
+    match /publico/{id} {
+      allow get: if true;
+      allow list, write: if autorizado();
     }
     match /lixeira/{id} {
-      allow read, create: if logado();
+      allow read, create: if autorizado();
       allow update, delete: if false;
     }
   }

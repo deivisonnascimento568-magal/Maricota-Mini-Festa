@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Catálogo — Maricota Mini Festa</title>
+<meta name="description" content="Veja os kits, os preços e as fotos dos temas.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#d9488a">
+<meta property="og:title" content="Catálogo — Maricota Mini Festa">
+<meta property="og:description" content="Veja os kits, os preços e as fotos dos temas.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://maricota-mini-festa.vercel.app/catalogo">
+<meta property="og:image" content="https://maricota-mini-festa.vercel.app/icones/icon-512.png">
+<link rel="icon" href="/icones/favicon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:wght@400;700&display=swap">
+<!-- Página pública (sem login). Lê só a coleção "publico" do Firestore: uma cópia de kits, preços e temas, gravada pelo app. -->
+<style>
+:root{--bg:#fcf1f5;--paper:#fffafc;--ink:#4a3340;--mut:#846573;--rose:#c93a7b;--line:#f6dae4;--rose2:#fde2ee}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:20px 16px 110px}
+header{text-align:center;margin-bottom:24px}
+header img{width:132px;height:132px;border-radius:50%}
+h1,h2,.pr{font-family:Fredoka,sans-serif;font-weight:600;line-height:1.2}
+h1{font-size:30px;color:var(--rose);margin:10px 0 4px}h2{font-size:23px;margin:30px 0 12px}
+p{margin:0}.mut{color:var(--mut)}
+.kits{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.kit{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
+.kit .t{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.kit b{font-size:17px}.pr{color:var(--rose);font-size:20px;white-space:nowrap}
+.kit ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:3px}
+.kit li{padding-left:20px;position:relative}.kit li::before{content:"♥";position:absolute;left:0;color:var(--rose)}
+#q{width:100%;border:1px solid var(--line);border-radius:99px;padding:11px 18px;min-height:46px;font:inherit;background:var(--paper);color:inherit;margin-bottom:14px}
+.temas{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:12px}
+.tema{background:var(--paper);border:1px solid var(--line);border-radius:16px;overflow:hidden;padding:0;font:inherit;color:inherit;text-align:center;cursor:pointer;display:flex;flex-direction:column}
+.tema[hidden]{display:none}
+.tema .ph{display:grid;place-items:center;aspect-ratio:3/4;background:var(--rose2);color:var(--mut);font-size:14px}
+.tema img{width:100%;height:100%;object-fit:contain;display:block;min-width:0;min-height:0}
+.tema b{padding:10px 8px;display:block}
+.zap{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;background:#25d366;color:#0b2e18;font-weight:700;text-decoration:none;border-radius:99px;padding:13px 24px;box-shadow:0 8px 24px #4a334040;white-space:nowrap}
+dialog{border:0;border-radius:18px;padding:14px;background:var(--paper);color:inherit;max-width:min(94vw,640px);text-align:center}
+dialog::backdrop{background:#2b1a22cc}
+dialog img{max-width:100%;max-height:70vh;border-radius:12px;display:block;margin:0 auto 10px}
+dialog button,dialog a{display:inline-block;font:inherit;font-weight:700;border-radius:99px;padding:10px 18px;margin:10px 4px 0;border:1px solid var(--line);background:var(--bg);color:inherit;text-decoration:none;cursor:pointer}
+dialog a{background:#25d366;border-color:#25d366;color:#0b2e18}
+:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<header><img src="/logo.jpg" alt=""><h1 id="loja">Maricota Mini Festa</h1><p class="mut">Escolha o kit e o tema da sua festa ✨</p></header>
+<div id="c"><p class="mut" style="text-align:center">Carregando o catálogo…</p></div>
+</main>
+<dialog id="d"></dialog>
+<script>
+const DOCS='https://firestore.googleapis.com/v1/projects/maricota-mini-festa/databases/(default)/documents/publico/';
+const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const brl=v=>(+v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}), norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const campo=async(id,k)=>{ const r=await fetch(DOCS+encodeURIComponent(id)); if(!r.ok) throw new Error('HTTP '+r.status); return (await r.json()).fields[k].stringValue; };
+const fotos={}, foto=id=>fotos[id]=fotos[id]||campo('foto_'+id,'d').catch(e=>{ delete fotos[id]; throw e; });
+let D=null;
+const zap=t=>D.tel?`https://wa.me/${esc(D.tel)}?text=${encodeURIComponent(t)}`:'';
+function abre(t){ const d=$('#d'); const u=zap(`Olá! Vi o catálogo e gostei do tema *${t.n}*. Está disponível para a minha data?`);
+  d.innerHTML=`<img alt="Tema ${esc(t.n)}" hidden><b>${esc(t.n)}</b><br>${u?`<a href="${u}" target="_blank" rel="noopener">Perguntar no WhatsApp</a>`:''}<button type="button">Fechar</button>`;
+  d.querySelector('button').onclick=()=>d.close(); d.onclick=e=>{ if(e.target===d) d.close(); }; d.showModal();
+  if(t.f) foto(t.f).then(s=>{ const i=d.querySelector('img'); if(i&&i.alt==='Tema '+t.n){ i.src=s; i.hidden=false; } }).catch(()=>{}); }
+(async()=>{ try{ D=JSON.parse(await campo('catalogo','j')); }catch(e){ $('#c').innerHTML='<p style="text-align:center">Não foi possível abrir o catálogo agora. Confira a internet e recarregue a página.</p>'; return; }
+  $('#loja').textContent=D.loja;
+  $('#c').innerHTML=`<section><h2>Kits e preços</h2><div class="kits">${D.kits.map(k=>`<div class="kit"><div class="t"><b>${esc(k.n)}</b><span class="pr">${brl(k.v)}</span></div><ul>${k.i.map(i=>`<li>${esc(i)}</li>`).join('')}</ul></div>`).join('')}</div>
+  ${D.extras.length?`<p style="margin-top:12px"><b>Itens à parte:</b> ${D.extras.map(x=>`${esc(x.n)} ${brl(x.v)}`).join(' · ')}</p>`:''}<p class="mut" style="margin-top:8px">Para reservar a data pedimos um sinal de ${brl(D.sinal)}.</p></section>
+  <section><h2>Temas</h2><input id="q" type="search" placeholder="Procurar tema" aria-label="Procurar tema"><div class="temas">${D.temas.map((t,i)=>`<button type="button" class="tema" data-i="${i}"><span class="ph">${t.f?'':'sem foto'}</span><b>${esc(t.n)}</b></button>`).join('')}</div><p id="nada" class="mut" hidden>Nenhum tema com esse nome.</p></section>${D.tel?`<a class="zap" href="${zap('Olá! Vi o catálogo e quero fazer uma reserva.')}" target="_blank" rel="noopener">Falar no WhatsApp</a>`:''}`;
+  const io=new IntersectionObserver(es=>es.forEach(e=>{ if(!e.isIntersecting) return; io.unobserve(e.target); const t=D.temas[+e.target.dataset.i], ph=e.target.querySelector('.ph'); if(!t.f) return;
+    foto(t.f).then(s=>{ const i=new Image(); i.alt=''; i.src=s; ph.replaceChildren(i); }).catch(()=>{ ph.textContent='foto não carregou'; }); }),{rootMargin:'400px'});
+  document.querySelectorAll('.tema').forEach(b=>{ io.observe(b); b.onclick=()=>abre(D.temas[+b.dataset.i]); });
+  $('#q').oninput=e=>{ const q=norm(e.target.value.trim()); let n=0; document.querySelectorAll('.tema').forEach(b=>{ const ok=norm(D.temas[+b.dataset.i].n).includes(q); b.hidden=!ok; n+=ok; }); $('#nada').hidden=n>0; };
+})();
+</script>
+</body>
+</html>

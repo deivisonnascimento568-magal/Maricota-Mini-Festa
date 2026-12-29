@@ -17,7 +17,7 @@ O artifact usa `window.claude.use('db' | 'assets' | 'downloads' | 'user')`. No s
 - fotos no Firestore, coleção `fotos` (um documento por foto, JPEG reduzido até ~900 KB). No HTML a foto continua
   `/_blob/<id>`; `firebase.js` troca pela foto do banco;
 - configuração pública em `firebase-config.js`.
-Regras do Firestore (`firestore.rules`): só quem entrou lê e grava. Publicar mudança nas regras:
+Regras do Firestore (`firestore.rules`): só as contas autorizadas (lista de UIDs no arquivo) leem e gravam; a coleção `publico` (cópia de kits, preços e temas para `/catalogo`) pode ser lida por qualquer pessoa. Publicar mudança nas regras:
 `npx firebase-tools deploy --only firestore:rules`.
 
 ## Usuários

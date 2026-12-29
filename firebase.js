@@ -5,7 +5,7 @@
    - downloads: download normal do navegador;
    - user: usuário que entrou (Firebase Authentication, e-mail e senha).
    A configuração abaixo é pública (fica em todo site Firebase); quem protege os dados são as
-   regras do Firestore (só usuários que entraram) e o cadastro de usuários fechado no console. */
+   regras do Firestore (só as contas autorizadas em firestore.rules). "Criar conta" fica escondido na entrada. */
 (function(){
   var FB_CONFIG = window.MARICOTA_FB_CONFIG;
   var BLOB = '/_blob/';
@@ -43,7 +43,7 @@
       + '<label class="cf" hidden>Confirmar senha<input type="password" name="pw2" autocomplete="new-password"></label>'
       + '<div class="lm" hidden></div><button class="ent" type="submit">Entrar</button>'
       + '<button class="esq" type="button">Esqueci minha senha</button>'
-      + '<p class="troca" style="margin:4px 0 0;text-align:center;font-size:15px"><span>Ainda não tem conta?</span> <button class="crt" type="button" style="background:none;color:var(--rose,#d9488a);min-height:36px;padding:0 4px;text-decoration:underline">Criar conta</button></p></form>';
+      + '<p class="troca" hidden style="margin:4px 0 0;text-align:center;font-size:15px"><span>Ainda não tem conta?</span> <button class="crt" type="button" style="background:none;color:var(--rose,#d9488a);min-height:36px;padding:0 4px;text-decoration:underline">Criar conta</button></p></form>';
     var f = d.querySelector('form'), msg = d.querySelector('.lm'), novo = false;
     var aviso = function(t, ok){ msg.textContent = t; msg.className = 'lm' + (ok ? ' ok' : ''); msg.hidden = !t; };
     var modo = function(n){
